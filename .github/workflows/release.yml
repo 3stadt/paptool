@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'          # fires on tags like v1.0.0
+
+permissions:
+  contents: write     # REQUIRED so the release step can create the release & upload assets
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      BINARY_NAME: paptool
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Build and package binaries
+        run: |
+          mkdir -p dist
+          DIST="$(pwd)/dist"
+          platforms=(
+            "linux/amd64"
+            "darwin/amd64"     # Intel Macs
+            "darwin/arm64"     # Apple Silicon
+            "windows/amd64"
+          )
+          for platform in "${platforms[@]}"; do
+            GOOS=${platform%/*}
+            GOARCH=${platform#*/}
+
+            # Archive name is unique per target (satisfies GitHub's unique-asset-name rule)
+            archive_base="${BINARY_NAME}_${GOOS}_${GOARCH}"
+            # Binary INSIDE the archive keeps the clean name
+            bin="${BINARY_NAME}"
+            [ "$GOOS" = "windows" ] && bin="${bin}.exe"
+
+            echo "Building and packaging ${archive_base}"
+
+            # Build into a staging dir so the archive contains only the clean binary
+            stage="$(mktemp -d)"
+            CGO_ENABLED=0 GOOS=$GOOS GOARCH=$GOARCH \
+              go build \
+                -trimpath \
+                -ldflags="-s -w" \
+                -o "${stage}/${bin}" \
+                .
+
+            if [ "$GOOS" = "windows" ]; then
+              # .zip is the expected format on Windows
+              (cd "$stage" && zip -q "${DIST}/${archive_base}.zip" "${bin}")
+            else
+              # .tar.gz for Linux/macOS
+              tar -czf "${DIST}/${archive_base}.tar.gz" -C "$stage" "${bin}"
+            fi
+
+            rm -rf "$stage"
+          done
+
+      - name: Create release and upload archives
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*                  # each archive in dist/ becomes a SEPARATE release asset
+          generate_release_notes: true   # auto-generates notes from merged PRs/commits

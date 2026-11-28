@@ -16,7 +16,36 @@ it on a machine without Papyrus.
 paptool was developed with [Claude Code](https://claude.com/claude-code),
 Anthropic's AI coding assistant.
 
-## Install
+## Download
+
+Ready-made binaries are on the
+[releases page](https://github.com/3stadt/paptool/releases/latest). Unpack
+the archive and run `paptool` (or `paptool.exe`):
+
+| System | Download |
+|---|---|
+| Windows (64-bit) | [paptool_windows_amd64.zip](https://github.com/3stadt/paptool/releases/latest/download/paptool_windows_amd64.zip) |
+| macOS, Apple Silicon | [paptool_darwin_arm64.tar.gz](https://github.com/3stadt/paptool/releases/latest/download/paptool_darwin_arm64.tar.gz) |
+| macOS, Intel | [paptool_darwin_amd64.tar.gz](https://github.com/3stadt/paptool/releases/latest/download/paptool_darwin_amd64.tar.gz) |
+| Linux (64-bit) | [paptool_linux_amd64.tar.gz](https://github.com/3stadt/paptool/releases/latest/download/paptool_linux_amd64.tar.gz) |
+
+These links always point to the newest release. The binaries are not
+signed, so macOS and Windows may warn about an unknown developer.
+
+## Releases
+
+Pushing a tag that starts with `v` builds and publishes a release
+automatically ([workflow](.github/workflows/release.yml)):
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+GitHub Actions builds the four binaries above and attaches them to a new
+release, with release notes generated from the commits.
+
+## Build from source
 
 You need [Go](https://go.dev/dl/) 1.24 or newer.
 
